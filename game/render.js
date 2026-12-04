@@ -38,6 +38,22 @@
 
   // The giant skeleton row: consonants are solid bone tiles, vowel slots
   // are sockets that show empty, gold-filled, or ghost-whispered states.
+  // Splits a narration line so its first sentence — the priced decision
+  // or the event — can be set large while the follow-up stays smaller.
+  function narrationHtml(text) {
+    var cut = text.indexOf('. ');
+    if (cut === -1) return '<span class="narration-lead">' + text + '</span>';
+    return '<span class="narration-lead">' + text.slice(0, cut + 1) + '</span> ' +
+      '<span class="narration-rest">' + text.slice(cut + 2) + '</span>';
+  }
+
+  // The how-to example: P_T at poster scale with E resting in the socket.
+  function exampleTilesHtml() {
+    return '<div class="tile tile-bone example-tile">P</div>' +
+      '<div class="tile tile-slot slot-filled example-tile">E</div>' +
+      '<div class="tile tile-bone example-tile">T</div>';
+  }
+
   BW.skeletonTilesHtml = function (pattern, fills, ghosts, activeSlot, compact) {
     var slots = BW.slotPositions(pattern);
     var len = pattern.length;
@@ -48,7 +64,7 @@
       font = 54;
     } else {
       tile = Math.min(212, Math.floor((844 - 10 * (len - 1)) / len));
-      height = 300;
+      height = 284;
       font = Math.round(tile * 0.8);
     }
     var html = '';
@@ -146,9 +162,8 @@
     var total = skeleton.words.length;
     var raisedCount = play.raised.length;
     var pct = Math.max(0, Math.min(100, (play.timeLeft / vault.seconds) * 100));
-    var low = play.timeLeft <= 10 ? ' timer-low' : '';
+    var low = play.timeLeft <= 10 ? ' timer-low' : (play.timeLeft <= 25 ? ' timer-warn' : '');
     var whispersLeft = 2 - play.whispersUsed;
-    var sleeping = BW.sleepingCount(state);
 
     var banner = '';
     if (play.banner) {
@@ -170,7 +185,7 @@
           '<div class="skeleton-row' + (play.shake ? ' shake' : '') + '">' +
             BW.skeletonTilesHtml(skeleton.pattern, play.fills, play.ghosts, play.activeSlot) +
           '</div>' +
-          '<div class="narration">' + play.narration + '</div>' +
+          '<div class="narration">' + narrationHtml(play.narration) + '</div>' +
           '<div class="keyboard">' + vowelKeyboardHtml(vault) + '</div>' +
         '</div>' +
         '<aside class="ledger-card">' +
@@ -178,10 +193,9 @@
           '<div class="pips-line">' + raisedCount + ' of ' + total + ' raised</div>' +
           '<ul class="ledger">' + ledgerHtml(play, skeleton) + '</ul>' +
           '<div class="streak-row' + (play.streak === 0 ? ' streak-off' : '') + '">' + flameSvg() +
-            '<span>STREAK ×' + play.streak + '</span></div>' +
+            '<span>STREAK ×' + play.streak + (play.streak > 0 ? ' · +' + BW.streakBonus(play.streak) : '') + '</span></div>' +
           '<button class="whisper-btn" data-action="whisper"' + (whispersLeft <= 0 ? ' disabled' : '') + '>' +
             'WHISPER −15<span class="whisper-sub">' + (whispersLeft > 0 ? whispersLeft + ' left this skeleton' : 'no whispers left') + '</span></button>' +
-          '<div class="sleeping-line">Still sleeping: ' + sleeping + '</div>' +
           skeletonProgressHtml(state) +
         '</aside>' +
       '</div>' +
@@ -201,26 +215,33 @@
     var wordsHere = BW.vaultWordCount(vault);
     var pct = wordsHere ? Math.round((raisedHere / wordsHere) * 100) : 0;
 
+    var medallion;
     var foot;
     if (locked) {
-      foot = '<div class="vault-locked">' + lockSvg() + '<span>LOCKED</span></div>';
+      medallion = '<div class="vault-lockbox">' + lockSvg() + '</div>';
+      foot = '<div class="vault-inside">' + wordsHere + ' WORDS INSIDE</div>' +
+        '<div class="vault-unlock">FINISH VAULT ' + BW.VAULTS[index - 1].numeral + ' TO OPEN</div>';
     } else if (grade) {
-      foot = '<div class="vault-grade"><span class="grade-letter">' + grade + '</span>' +
-        '<span class="grade-best">best ' + BW.fmtNumber(progress.best[index] || 0) + '</span></div>' +
-        '<div class="vault-bar"><div class="vault-bar-fill" style="width:' + pct + '%"></div></div>' +
+      medallion = '<div class="vault-grade"><span class="grade-letter">' + grade + '</span></div>';
+      foot = '<div class="vault-bar"><div class="vault-bar-fill" style="width:' + pct + '%"></div></div>' +
+        '<div class="vault-best">BEST ' + BW.fmtNumber(progress.best[index] || 0) + '</div>' +
         '<div class="vault-enter">ENTER AGAIN →</div>';
     } else {
+      medallion = '<div class="vault-go">→</div>';
       foot = '<div class="vault-bar"><div class="vault-bar-fill" style="width:' + pct + '%"></div></div>' +
+        '<div class="vault-meta-line">' + vault.skeletons.length + ' SKELETONS · ' + vault.seconds + 's</div>' +
         '<div class="vault-enter vault-enter-now">ENTER →</div>';
     }
 
     return '<button class="vault-card' + (locked ? ' vault-is-locked' : '') + '" data-action="vault" data-i="' + index + '"' +
       (locked ? ' disabled' : '') + '>' +
-      '<div class="vault-numeral">VAULT ' + vault.numeral + '</div>' +
-      '<div class="vault-name">' + vault.name + '</div>' +
-      '<div class="vault-meta">' + vault.skeletons.length + ' skeletons · ' + wordsHere + ' words · ' + vault.seconds + 's each</div>' +
-      (vault.yBone ? '<div class="vault-ybone">Y-bone active</div>' : '') +
-      foot +
+      '<div class="vault-main">' +
+        '<div class="vault-numeral">VAULT ' + vault.numeral + '</div>' +
+        '<div class="vault-name">' + vault.name + '</div>' +
+        (vault.yBone ? '<div class="vault-ybone">Y-BONE ACTIVE</div>' : '') +
+        (locked ? '' : '<div class="vault-count">' + raisedHere + '/' + wordsHere + ' WORDS</div>') +
+        foot +
+      '</div>' + medallion +
     '</button>';
   }
 
@@ -229,79 +250,90 @@
     var cards = '';
     BW.VAULTS.forEach(function (vault, i) { cards += vaultCardHtml(state, i); });
     return '<section class="screen home-screen">' +
-      '<div class="home-head">' +
-        '<div class="title-row">' + boneSvg('bone-mark') + '<h1>BONEWORDS</h1>' + boneSvg('bone-mark bone-flip') + '</div>' +
-        '<p class="tagline">Every skeleton hides words. Raise them all.</p>' +
+      '<div class="home-top">' +
+        '<div class="wordmark home-wordmark">' + boneSvg('wordmark-bone') + '<span>BONEWORDS</span></div>' +
         '<button class="btn btn-gold" data-action="howto">HOW TO PLAY</button>' +
       '</div>' +
+      '<h1 class="home-headline">' + BW.VAULTS.length + ' VAULTS · ' + BW.totalWords() + ' WORDS</h1>' +
       '<div class="vault-grid">' + cards + '</div>' +
       '<div class="lifetime-strip">' +
-        '<span>Words raised <strong>' + life.words + '/' + BW.totalWords() + '</strong></span>' +
-        '<span>Skeletons cracked <strong>' + life.cracked + '/' + BW.totalSkeletons() + '</strong></span>' +
-        '<span>Best streak <strong>' + life.bestStreak + '</strong></span>' +
-        '<span>Total score <strong>' + BW.fmtNumber(life.totalScore) + '</strong></span>' +
+        '<span class="life-stat"><span class="life-label">WORDS RAISED</span><strong>' + life.words + '/' + BW.totalWords() + '</strong></span>' +
+        '<span class="life-stat"><span class="life-label">CRACKED</span><strong>' + life.cracked + '/' + BW.totalSkeletons() + '</strong></span>' +
+        '<span class="life-stat"><span class="life-label">BEST STREAK</span><strong>' + life.bestStreak + '</strong></span>' +
+        '<span class="life-stat"><span class="life-label">TOTAL SCORE</span><strong>' + BW.fmtNumber(life.totalScore) + '</strong></span>' +
       '</div>' +
     '</section>';
   };
 
   BW.renderHowToScreen = function () {
-    var exampleTiles = BW.skeletonTilesHtml('P_T', ['E'], {}, -1, true);
+    var petSkeleton = BW.VAULTS[0].skeletons[1];
+    var petEntry = null;
+    petSkeleton.words.forEach(function (entry) { if (entry.word === 'PET') petEntry = entry; });
+    var petPoints = BW.wordPoints(petSkeleton.pattern, petEntry) + BW.streakBonus(0);
+    var sleepingChips = '';
+    petSkeleton.words.forEach(function (entry) {
+      if (entry.word === 'PET') return;
+      sleepingChips += '<span class="sleep-chip"><strong>' + entry.word + '</strong><em>' +
+        BW.wordPoints(petSkeleton.pattern, entry) + '</em></span>';
+    });
+    var streakStep = BW.streakBonus(1);
+    var streakMax = BW.streakBonus(5);
     return '<section class="screen howto-screen">' +
-      '<header class="howto-head"><h2>HOW TO PLAY</h2>' +
+      '<header class="howto-head"><h2>RAISE EVERY WORD</h2>' +
         '<button class="btn btn-ghost" data-action="home">← BACK</button></header>' +
-      '<p class="twist">One skeleton, many words — fill the vowel bones and raise every word it hides.</p>' +
       '<div class="howto-cols">' +
         '<div class="howto-left">' +
           '<div class="example-box">' +
-            '<div class="example-tiles">' + exampleTiles + '</div>' +
-            '<div class="example-ledger"><span class="ledger-word">PET</span><span class="ledger-points">+50</span>' +
-              '<span class="example-note">raised — PAT, PIT, POT and PUT still sleep in P_T</span></div>' +
+            '<div class="example-tiles">' + exampleTilesHtml() + '</div>' +
+            '<div class="raised-chip"><strong>PET</strong><span>+' + petPoints + '</span><em>RAISED</em></div>' +
+            '<div class="sleep-label">STILL SLEEPING IN P_T</div>' +
+            '<div class="sleep-chips">' + sleepingChips + '</div>' +
+            '<div class="slot-legend">' +
+              '<span class="legend-item"><span class="mini-tile slot-filled">E</span>FILLED</span>' +
+              '<span class="legend-item"><span class="mini-tile slot-empty">·</span>EMPTY</span>' +
+              '<span class="legend-item"><span class="mini-tile slot-ghost">O</span>GHOST</span>' +
+            '</div>' +
           '</div>' +
-          '<div class="slot-legend">' +
-            '<div class="legend-item"><span class="mini-tile slot-filled">E</span>filled bone — your vowel</div>' +
-            '<div class="legend-item"><span class="mini-tile slot-empty">·</span>empty socket — pick a vowel</div>' +
-            '<div class="legend-item"><span class="mini-tile slot-ghost">O</span>whispered ghost — a hint</div>' +
-          '</div>' +
-          '<div class="controls-box"><h3>CONTROLS</h3>' +
-            '<p>Type <strong>A E I O U</strong> (and <strong>Y</strong> in Vault VI) or click the vowel keys · ' +
-            '<strong>Enter</strong> raises the word · <strong>Backspace</strong> clears · <strong>H</strong> whispers · ' +
-            '<strong>←/→</strong> or click picks a slot.</p></div>' +
         '</div>' +
         '<div class="howto-right">' +
-          '<div class="rules-box"><h3>THE RULES</h3><ul>' +
-            '<li>Each skeleton hides several real words. Fill its vowel slots to raise them all before the timer seals it.</li>' +
-            '<li>Consonants never change — only the vowel bones move.</li>' +
-            '<li>Raise words back to back to build a streak: each step adds +10, up to +50.</li>' +
-            '<li>A word that does not sleep in the skeleton breaks your streak and costs 3 seconds.</li>' +
-            '<li>Whisper (−15 pts, twice per skeleton) ghost-fills one vowel of a word still sleeping.</li>' +
-            '<li>Crack a skeleton early for a time bonus: +2 for every second left.</li>' +
-            '<li>When time runs out the skeleton seals and its unraised words stay sleeping.</li>' +
-            '<li>Finish a vault to unlock the next. Grades run S, A, B, C.</li>' +
-          '</ul></div>' +
-          '<div class="scoring-box"><h3>SCORING</h3>' +
-            '<table class="score-table">' +
-              '<tr><td>Every raised word</td><td>40</td></tr>' +
-              '<tr><td>Vowels A · E · I · O · U · Y</td><td>10 · 10 · 15 · 15 · 25 · 30</td></tr>' +
-              '<tr><td>Deep words</td><td>+20</td></tr>' +
-              '<tr><td>Rare words</td><td>+45</td></tr>' +
-              '<tr><td>Streak step</td><td>+10 (max +50)</td></tr>' +
-              '<tr><td>Time bonus</td><td>+2 / second left</td></tr>' +
-            '</table></div>' +
+          '<ol class="steps">' +
+            '<li><span class="step-num">1</span><span class="step-text"><strong>FILL THE VOWEL BONES</strong>' +
+              '<span>One skeleton hides many words</span></span></li>' +
+            '<li><span class="step-num">2</span><span class="step-text"><strong>RAISE BEFORE IT SEALS</strong>' +
+              '<span>Time out seals the rest asleep</span></span></li>' +
+            '<li><span class="step-num">3</span><span class="step-text"><strong>STREAK PAYS UP TO +' + streakMax + '</strong>' +
+              '<span>Each step adds +' + streakStep + '</span></span></li>' +
+          '</ol>' +
+          '<div class="score-chips">' +
+            '<span class="score-chip"><strong>' + BW.BASE_POINTS + '</strong><span>PER WORD</span></span>' +
+            '<span class="score-chip"><strong>U ' + BW.VOWEL_POINTS.U + '</strong><span>VOWEL PTS</span></span>' +
+            '<span class="score-chip"><strong>+' + BW.TIER_BONUS.rare + '</strong><span>RARE</span></span>' +
+            '<span class="score-chip"><strong>+' + BW.TIER_BONUS.deep + '</strong><span>DEEP</span></span>' +
+            '<span class="score-chip score-chip-cost"><strong>−15</strong><span>WHISPER</span></span>' +
+            '<span class="score-chip"><strong>+2/s</strong><span>TIME LEFT</span></span>' +
+          '</div>' +
         '</div>' +
       '</div>' +
+      '<footer class="howto-controls">TYPE A E I O U · ENTER RAISES · ⌫ CLEARS · H WHISPERS</footer>' +
     '</section>';
   };
 
   function debriefRowHtml(result) {
     var chips = '';
+    var subtotal = result.timeBonus || 0;
     result.raised.forEach(function (r) {
+      subtotal += r.points;
       chips += '<span class="word-chip"><strong>' + r.word + '</strong>' + tierChip(r.tier) + '<em>' + r.points + '</em></span>';
     });
     result.sleeping.forEach(function (entry) {
-      chips += '<span class="word-chip word-sleeping"><strong>' + entry.word + '</strong><em>still sleeping</em></span>';
+      chips += '<span class="word-chip word-sleeping"><strong>' + entry.word + '</strong><em>STILL SLEEPING</em></span>';
     });
+    var state = result.sleeping.length === 0
+      ? '<span class="row-state row-cracked">CRACKED +' + (result.timeBonus || 0) + '</span>'
+      : '<span class="row-state row-sealed">SEALED</span>';
     return '<div class="debrief-row"><span class="debrief-pattern">' + result.pattern + '</span>' +
-      '<span class="debrief-words">' + chips + '</span></div>';
+      '<span class="debrief-words">' + chips + '</span>' +
+      '<span class="debrief-row-side">' + state + '<span class="row-total">' + subtotal + '</span></span></div>';
   }
 
   BW.renderDebriefScreen = function (state) {
@@ -317,23 +349,26 @@
     var banner = '';
     if (v.newlyUnlocked && state.vault.index + 1 < BW.VAULTS.length) {
       var next = BW.VAULTS[state.vault.index + 1];
-      banner = '<div class="unlock-banner">VAULT ' + next.numeral + ' — ' + next.name + ' UNLOCKED</div>';
+      banner = '<div class="unlock-banner"><strong>VAULT ' + next.numeral + ' UNLOCKED</strong><span>' + next.name + '</span></div>';
     }
     var nextBtn = state.vault.index + 1 < BW.VAULTS.length
       ? '<button class="btn btn-gold" data-action="next-vault">NEXT VAULT →</button>' : '';
 
     return '<section class="screen debrief-screen">' +
-      '<header class="debrief-head"><h2>VAULT ' + vault.numeral + ' — ' + vault.name + ' · LEDGER</h2></header>' +
+      '<header class="debrief-head">' +
+        '<div class="grade-badge"><span class="grade-big">' + v.grade + '</span></div>' +
+        '<div class="debrief-titles"><h2>VAULT ' + vault.numeral + ' — GRADE ' + v.grade + '</h2>' +
+          '<div class="debrief-sub">' + vault.name + ' · THE LEDGER</div></div>' +
+        '<div class="debrief-score"><strong>' + BW.fmtNumber(v.score) + '</strong><span>VAULT SCORE</span></div>' +
+      '</header>' +
       '<div class="debrief-main">' +
         '<div class="debrief-list">' + rows + '</div>' +
         '<aside class="debrief-side">' +
-          '<div class="grade-badge"><span class="grade-big">' + v.grade + '</span><span class="grade-label">VAULT GRADE</span></div>' +
           '<ul class="totals">' +
-            '<li><span>Words raised</span><strong>' + raisedTotal + '/' + total + '</strong></li>' +
-            '<li><span>Accuracy</span><strong>' + accuracy + '%</strong></li>' +
-            '<li><span>Best streak</span><strong>' + v.bestStreak + '</strong></li>' +
-            '<li><span>Time bonus</span><strong>+' + v.timeBonus + '</strong></li>' +
-            '<li class="totals-score"><span>Vault score</span><strong>' + BW.fmtNumber(v.score) + '</strong></li>' +
+            '<li><span>WORDS</span><strong>' + raisedTotal + '/' + total + '</strong></li>' +
+            '<li><span>ACCURACY</span><strong>' + accuracy + '%</strong></li>' +
+            '<li><span>BEST STREAK</span><strong>' + v.bestStreak + '</strong></li>' +
+            '<li><span>TIME BONUS</span><strong>+' + v.timeBonus + '</strong></li>' +
           '</ul>' +
           banner +
           '<div class="debrief-buttons">' + nextBtn +
