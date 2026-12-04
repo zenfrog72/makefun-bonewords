@@ -1,6 +1,6 @@
 /* BONEWORDS layout: a fixed 1280x720 stage, deep teal-ink backdrop,
-   parchment panels, bone-ivory tiles, amber gold accents. Every text
-   size stays at 19px or above so the game reads at thumbnail size. */
+   parchment panels, bone-ivory tiles, amber gold accents. No label
+   sits below 22px, keeping small text readable at thumbnail size. */
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 html, body {
@@ -41,7 +41,7 @@ button:disabled { cursor: default; }
   border: none;
   border-radius: 10px;
   padding: 12px 26px;
-  font-size: 21px;
+  font-size: 22px;
   font-weight: 700;
   letter-spacing: 1px;
 }
@@ -190,7 +190,7 @@ button:disabled { cursor: default; }
 .vkey:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); }
 .vkey-y { border-color: #2e9e7b; background: linear-gradient(165deg, #e8f3ec, #cfe6da); }
 .vkey-letter { font-family: Georgia, "Times New Roman", serif; font-size: 50px; font-weight: 700; line-height: 1; }
-.vkey-points { font-size: 21px; font-weight: 700; color: #8a6d1f; }
+.vkey-points { font-size: 23px; font-weight: 700; color: #8a6d1f; }
 .raise-btn {
   flex: 1;
   border: none;
@@ -207,14 +207,14 @@ button:disabled { cursor: default; }
   justify-content: center;
 }
 .raise-btn:hover { filter: brightness(1.07); }
-.raise-sub { font-size: 20px; font-weight: 700; letter-spacing: 1px; opacity: 0.75; }
+.raise-sub { font-size: 22px; font-weight: 700; letter-spacing: 1px; opacity: 0.75; }
 .clear-btn {
   width: 104px;
   border-radius: 12px;
   border: 2px solid rgba(244, 234, 210, 0.5);
   background: transparent;
   color: #f4ead2;
-  font-size: 21px;
+  font-size: 22px;
   font-weight: 800;
   letter-spacing: 1px;
   display: flex;
@@ -249,7 +249,7 @@ button:disabled { cursor: default; }
 .pips { display: inline-flex; gap: 5px; }
 .pip { width: 17px; height: 17px; border-radius: 50%; border: 2px solid #b3a06d; background: transparent; }
 .pip-on { background: #e0a83c; border-color: #c98f27; }
-.pips-line { font-size: 24px; font-weight: 700; color: #6d5c2e; margin: 4px 0 2px; }
+.pips-line { font-size: 25px; font-weight: 700; color: #6d5c2e; margin: 4px 0 2px; }
 .ledger { list-style: none; min-height: 104px; }
 .ledger-row {
   display: flex;
@@ -266,12 +266,13 @@ button:disabled { cursor: default; }
   0% { transform: scale(1.06); background: rgba(224, 168, 60, 0.25); }
   100% { transform: scale(1); background: transparent; }
 }
-.ledger-empty { font-size: 21px; color: #6d5c2e; padding: 10px 2px; font-style: italic; }
+.ledger-empty { font-size: 22px; color: #6d5c2e; padding: 10px 2px; font-style: italic; }
 .tier {
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 800;
   letter-spacing: 1px;
-  padding: 1px 8px;
+  line-height: 1.2;
+  padding: 2px 8px;
   border-radius: 8px;
   color: #f4ead2;
 }
@@ -306,7 +307,7 @@ button:disabled { cursor: default; }
 }
 .whisper-btn:hover:not(:disabled) { background: rgba(46, 158, 123, 0.25); }
 .whisper-btn:disabled { opacity: 0.45; }
-.whisper-sub { font-size: 21px; font-weight: 600; }
+.whisper-sub { font-size: 22px; font-weight: 600; }
 
 .vault-progress {
   flex: 1;
@@ -341,7 +342,7 @@ button:disabled { cursor: default; }
 .spip-current { background: #e0a83c; border-color: #c98f27; box-shadow: 0 0 0 3px rgba(224, 168, 60, 0.35); }
 .spip-sealed { background: #c6453c; border-color: #8a3a34; }
 .spip-upcoming { background: transparent; }
-.progress-legend { font-size: 21px; font-weight: 700; color: #9a8a5f; margin-top: 4px; }
+.progress-legend { font-size: 22px; font-weight: 700; line-height: 1.25; color: #9a8a5f; margin-top: 4px; }
 .progress-list {
   list-style: none;
   flex: 1;
@@ -379,7 +380,8 @@ button:disabled { cursor: default; }
 .controls-line {
   margin-top: 8px;
   text-align: center;
-  font-size: 22px;
+  font-size: 24px;
+  line-height: 1.25;
   font-weight: 600;
   letter-spacing: 0.5px;
   color: rgba(244, 234, 210, 0.75);
@@ -676,7 +678,7 @@ button:disabled { cursor: default; }
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 3px 0;
+  padding: 2px 0;
   border-bottom: 1px dashed #d8c99c;
 }
 .debrief-row:last-child { border-bottom: none; }
@@ -685,7 +687,7 @@ button:disabled { cursor: default; }
   font-size: 33px;
   font-weight: 700;
   letter-spacing: 1px;
-  min-width: 120px;
+  min-width: 116px;
   color: #4c3f1d;
 }
 .debrief-words { flex: 1; display: flex; flex-wrap: wrap; gap: 6px; }
@@ -696,16 +698,16 @@ button:disabled { cursor: default; }
   background: rgba(224, 168, 60, 0.16);
   border: 1px solid #d8c99c;
   border-radius: 10px;
-  padding: 4px 9px;
+  padding: 3px 9px;
 }
 .word-chip strong { font-size: 24px; letter-spacing: 0.5px; }
 .word-chip em { font-style: normal; font-weight: 800; color: #8a6d1f; font-size: 23px; }
-.word-chip .tier { font-size: 19px; }
+.word-chip .tier { font-size: 22px; }
 .word-sleeping { background: #c6453c; border-color: #8a3a34; }
 .word-sleeping strong { color: #ffffff; font-size: 26px; }
 .word-sleeping em { color: #ffe9e6; font-size: 22px; letter-spacing: 1px; }
-.debrief-row-side { flex: none; width: 148px; text-align: right; display: flex; flex-direction: column; }
-.row-state { font-size: 20px; font-weight: 800; letter-spacing: 0.5px; white-space: nowrap; }
+.debrief-row-side { flex: none; width: 164px; text-align: right; display: flex; flex-direction: column; }
+.row-state { font-size: 22px; font-weight: 800; letter-spacing: 0; white-space: nowrap; }
 .row-cracked { color: #1d5c47; }
 .row-sealed { color: #c6453c; }
 .row-total { font-size: 32px; font-weight: 800; color: #8a6d1f; line-height: 1.1; }
