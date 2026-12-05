@@ -12,6 +12,8 @@
     BW.state.vault = null;
     BW.state.play = null;
     BW.state.screen = 'home';
+    BW.state.phase = null;
+    BW.state.ledgerPhase = false;
   }
 
   function composeWord(word) {
@@ -94,6 +96,57 @@
     BW.render(BW.state);
   }
 
+  // Phase 1 · Raise: a Vault I run mid-flight. B_T is cracked on a 24s
+  // clock, then PET is raised on P_T and PIT is composed without
+  // raising it; the clock freezes at 0:31 and the narration prices PIT
+  // from the live streak. The phase ribbon and scoring KPI band frame
+  // the moment as the game's first phase.
+  function stageRaise() {
+    resetProgress();
+    BW.startVault(0);
+    playSkeleton({ words: ['BAT', 'BET', 'BIT', 'BOT', 'BUT'], timeLeft: 24 });
+    raiseWord('PET');
+    BW.state.play.timeLeft = 31;
+    composeWord('PIT');
+    BW.state.phase = { kind: 'raise', ribbon: 'PHASE 1 · RAISE EVERY WORD' };
+    BW.render(BW.state);
+  }
+
+  // Phase 2 · Seal Risk: a Vault III run at the sealing instant. F_LL
+  // (one invalid FOLL), W_LL and T_LL are cracked exactly as in the
+  // ledger run, then MALL, MELL, MILL and MOLL are raised on M_LL and
+  // the slot is left empty; the clock freezes at 0:07. The sleeping
+  // word, its raise value and the letter a whisper would ghost are all
+  // read back from the staged state, so the decision cards price the
+  // real choice.
+  function stageSealRisk() {
+    resetProgress();
+    BW.startVault(2);
+    playSkeleton({ words: ['FALL', 'FELL', 'FILL', 'FULL'], invalid: ['FOLL'], timeLeft: 18 });
+    playSkeleton({ words: ['WALL', 'WELL', 'WILL'], timeLeft: 24 });
+    playSkeleton({ words: ['TALL', 'TELL', 'TILL', 'TOLL'], timeLeft: 12 });
+    raiseWords(['MALL', 'MELL', 'MILL', 'MOLL']);
+    BW.state.play.timeLeft = 7;
+    var skeleton = BW.currentSkeleton();
+    var raised = BW.state.play.raised.map(function (r) { return r.word; });
+    var sleeping = skeleton.words.filter(function (entry) {
+      return raised.indexOf(entry.word) === -1;
+    });
+    var last = sleeping[0];
+    var slotPos = BW.slotPositions(skeleton.pattern)[0];
+    BW.state.play.narration = last.word + ' — the last word still sleeping in ' +
+      skeleton.pattern + '. Raise it before the bones seal.';
+    BW.state.phase = {
+      kind: 'seal',
+      ribbon: 'PHASE 2 · SEAL RISK',
+      sleepingWord: last.word,
+      sleepingValue: BW.wordPoints(skeleton.pattern, last) + BW.streakBonus(BW.state.play.streak),
+      ghostLetter: last.word[slotPos],
+      whispersLeft: 2 - BW.state.play.whispersUsed
+    };
+    BW.render(BW.state);
+  }
+
   // Home: three completed runs. Vault I raises all 27 words, Vault II
   // 26 of 28 with BOLL and BULL left sleeping as B_LL seals, Vault III
   // 23 of 27 with two skeletons sealing. Grades, bests and the lifetime
@@ -123,6 +176,7 @@
       { words: ['PAN', 'PEN', 'PIN', 'PUN'], invalid: ['PON'], timeLeft: 9 },
       { words: ['GET', 'GIT', 'GOT', 'GUT'], timeLeft: 21 }
     ]);
+    BW.state.ledgerPhase = true;
     BW.render(BW.state);
   }
 
@@ -132,8 +186,8 @@
     if (!shot) return;
     BW.state.shotMode = true;
     if (shot === 'cover') stageCover();
-    else if (shot === 'howto') stageHowTo();
-    else if (shot === 'vaults') stageVaults();
+    else if (shot === 'howto') stageRaise();
+    else if (shot === 'vaults') stageSealRisk();
     else if (shot === 'ledger') stageLedger();
   });
 })();

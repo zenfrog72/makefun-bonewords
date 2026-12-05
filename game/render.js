@@ -54,7 +54,7 @@
       '<div class="tile tile-bone example-tile">T</div>';
   }
 
-  BW.skeletonTilesHtml = function (pattern, fills, ghosts, activeSlot, compact) {
+  BW.skeletonTilesHtml = function (pattern, fills, ghosts, activeSlot, compact, tileHeight) {
     var slots = BW.slotPositions(pattern);
     var len = pattern.length;
     var tile, height, font;
@@ -63,8 +63,8 @@
       height = 84;
       font = 54;
     } else {
-      tile = Math.min(212, Math.floor((844 - 10 * (len - 1)) / len));
-      height = 284;
+      tile = Math.min(tileHeight ? 252 : 212, Math.floor((844 - 10 * (len - 1)) / len));
+      height = tileHeight || 284;
       font = Math.round(tile * 0.8);
     }
     var html = '';
@@ -155,6 +155,48 @@
     return html;
   }
 
+  // Phase framing for staged phase scenes: a poster ribbon naming the
+  // phase, a scoring KPI band, priced decision cards and a depth band.
+  // Every numeral reads from the scoring constants or from values the
+  // staging derived from live state; these render only when a phase is
+  // set, so live play keeps the keyboard and controls line.
+  function phaseRibbonHtml(phase) {
+    return '<div class="phase-ribbon' + (phase.kind === 'seal' ? ' phase-ribbon-seal' : '') + '">' +
+      phase.ribbon + '</div>';
+  }
+
+  function kpiBandHtml() {
+    return '<div class="kpi-band">' +
+      '<span class="kpi-cell"><strong>' + BW.BASE_POINTS + '</strong><span>PER WORD</span></span>' +
+      '<span class="kpi-cell"><strong>U ' + BW.VOWEL_POINTS.U + '</strong><span>VOWEL PTS</span></span>' +
+      '<span class="kpi-cell"><strong>+' + BW.TIER_BONUS.rare + '</strong><span>RARE</span></span>' +
+      '<span class="kpi-cell"><strong>+' + BW.TIER_BONUS.deep + '</strong><span>DEEP</span></span>' +
+      '<span class="kpi-cell"><strong>+2/s</strong><span>TIME LEFT</span></span>' +
+    '</div>';
+  }
+
+  function decisionCardsHtml(phase) {
+    return '<div class="decision-cards">' +
+      '<div class="decision-card decision-raise">' +
+        '<div class="decision-title">TYPE ' + phase.ghostLetter + ' · RAISE ' + phase.sleepingWord + '</div>' +
+        '<div class="decision-value">+' + phase.sleepingValue + '</div>' +
+        '<div class="decision-sub">BEFORE THE SEAL</div></div>' +
+      '<div class="decision-card decision-whisper">' +
+        '<div class="decision-title">WHISPER −15</div>' +
+        '<div class="decision-value">GHOST ' + phase.ghostLetter + '</div>' +
+        '<div class="decision-sub">' + phase.whispersLeft + ' LEFT THIS SKELETON</div></div>' +
+      '<div class="decision-card decision-seal">' +
+        '<div class="decision-title">LET IT SEAL</div>' +
+        '<div class="decision-value">' + phase.sleepingWord + ' SLEEPS</div>' +
+        '<div class="decision-sub">NO RAISE · NO POINTS</div></div>' +
+    '</div>';
+  }
+
+  function depthBandHtml() {
+    return '<footer class="depth-band">' + BW.VAULTS.length + ' VAULTS · ' +
+      BW.totalWords() + ' WORDS · ' + BW.totalSkeletons() + ' SKELETONS</footer>';
+  }
+
   BW.renderPlayScreen = function (state) {
     var vault = BW.VAULTS[state.vault.index];
     var skeleton = vault.skeletons[state.vault.skeletonIndex];
@@ -171,7 +213,18 @@
         '<div class="banner-text">' + play.banner.text + '</div></div>';
     }
 
-    return '<section class="screen play-screen">' +
+    var phase = state.phase || null;
+    var lowerBand = '<div class="keyboard">' + vowelKeyboardHtml(vault) + '</div>';
+    if (phase && phase.kind === 'raise') lowerBand = kpiBandHtml();
+    else if (phase && phase.kind === 'seal') lowerBand = decisionCardsHtml(phase);
+    var whisperBtn = '<button class="whisper-btn" data-action="whisper"' + (whispersLeft <= 0 ? ' disabled' : '') + '>' +
+      'WHISPER −15<span class="whisper-sub">' + (whispersLeft > 0 ? whispersLeft + ' left this skeleton' : 'no whispers left') + '</span></button>';
+    if (phase && phase.kind === 'seal') whisperBtn = '';
+    var footer = (phase && phase.kind === 'seal')
+      ? depthBandHtml()
+      : '<footer class="controls-line">Type vowels or click · Enter raises · Backspace clears · H whispers · ←/→ picks a slot</footer>';
+
+    return '<section class="screen play-screen' + (phase ? ' phase-screen' : '') + '">' +
       '<header class="topbar">' +
         '<div class="wordmark">' + boneSvg('wordmark-bone') + '<span>BONEWORDS</span></div>' +
         '<div class="top-left">VAULT ' + vault.numeral + ' — ' + vault.name +
@@ -182,11 +235,12 @@
       '</header>' +
       '<div class="play-main">' +
         '<div class="play-left">' +
+          (phase ? phaseRibbonHtml(phase) : '') +
           '<div class="skeleton-row' + (play.shake ? ' shake' : '') + '">' +
-            BW.skeletonTilesHtml(skeleton.pattern, play.fills, play.ghosts, play.activeSlot) +
+            BW.skeletonTilesHtml(skeleton.pattern, play.fills, play.ghosts, play.activeSlot, false, phase ? 248 : 0) +
           '</div>' +
           '<div class="narration">' + narrationHtml(play.narration) + '</div>' +
-          '<div class="keyboard">' + vowelKeyboardHtml(vault) + '</div>' +
+          lowerBand +
         '</div>' +
         '<aside class="ledger-card">' +
           '<div class="ledger-head"><span>RAISED</span>' + pipsHtml(raisedCount, total) + '</div>' +
@@ -194,12 +248,11 @@
           '<ul class="ledger">' + ledgerHtml(play, skeleton) + '</ul>' +
           '<div class="streak-row' + (play.streak === 0 ? ' streak-off' : '') + '">' + flameSvg() +
             '<span>STREAK ×' + play.streak + (play.streak > 0 ? ' · +' + BW.streakBonus(play.streak) : '') + '</span></div>' +
-          '<button class="whisper-btn" data-action="whisper"' + (whispersLeft <= 0 ? ' disabled' : '') + '>' +
-            'WHISPER −15<span class="whisper-sub">' + (whispersLeft > 0 ? whispersLeft + ' left this skeleton' : 'no whispers left') + '</span></button>' +
+          whisperBtn +
           skeletonProgressHtml(state) +
         '</aside>' +
       '</div>' +
-      '<footer class="controls-line">Type vowels or click · Enter raises · Backspace clears · H whispers · ←/→ picks a slot</footer>' +
+      footer +
       banner +
     '</section>';
   };
@@ -358,7 +411,7 @@
       '<header class="debrief-head">' +
         '<div class="grade-badge"><span class="grade-big">' + v.grade + '</span></div>' +
         '<div class="debrief-titles"><h2>VAULT ' + vault.numeral + ' — GRADE ' + v.grade + '</h2>' +
-          '<div class="debrief-sub">' + vault.name + ' · THE LEDGER</div></div>' +
+          '<div class="debrief-sub">' + vault.name + (state.ledgerPhase ? ' · PHASE 3 · THE LEDGER' : ' · THE LEDGER') + '</div></div>' +
         '<div class="debrief-score"><strong>' + BW.fmtNumber(v.score) + '</strong><span>VAULT SCORE</span></div>' +
       '</header>' +
       '<div class="debrief-main">' +

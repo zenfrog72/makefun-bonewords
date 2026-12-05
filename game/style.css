@@ -404,6 +404,79 @@ button:disabled { cursor: default; }
 .banner-title { font-family: Georgia, "Times New Roman", serif; font-size: 38px; font-weight: 700; letter-spacing: 2px; }
 .banner-text { font-size: 23px; margin-top: 6px; color: #4c3f1d; }
 
+/* ---------- phase scenes (staged phase framing) ---------- */
+.phase-ribbon {
+  height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #f0bc55, #d99a2b);
+  color: #241a08;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 42px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  white-space: nowrap;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
+}
+.phase-ribbon-seal {
+  background: linear-gradient(180deg, #d8564c, #b03a32);
+  color: #fff6ec;
+}
+.phase-screen .narration { min-height: 96px; }
+.phase-screen .ledger { min-height: 0; }
+.kpi-band { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; height: 112px; }
+.kpi-cell {
+  background: rgba(244, 234, 210, 0.08);
+  border: 2px solid rgba(224, 168, 60, 0.55);
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.kpi-cell strong { font-size: 44px; font-weight: 800; color: #f0bc55; line-height: 1.05; white-space: nowrap; }
+.kpi-cell span { font-size: 22px; font-weight: 700; letter-spacing: 1px; color: #f4ead2; white-space: nowrap; }
+.decision-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; height: 140px; }
+.decision-card {
+  border-radius: 14px;
+  border: 3px solid #cbbd8f;
+  background: linear-gradient(170deg, #f7efdb, #eadfc2);
+  color: #1d2733;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 8px;
+}
+.decision-title { font-size: 25px; font-weight: 800; letter-spacing: 0.5px; text-align: center; line-height: 1.12; }
+.decision-value {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 46px;
+  font-weight: 700;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+.decision-sub { font-size: 22px; font-weight: 700; letter-spacing: 0.5px; text-align: center; line-height: 1.15; }
+.decision-raise { border-color: #c98f27; background: linear-gradient(170deg, #f6c860, #e0a83c); color: #241a08; }
+.decision-whisper { border-color: #2e9e7b; }
+.decision-whisper .decision-value { color: #1d5c47; }
+.decision-seal { border-color: #b03a32; background: linear-gradient(170deg, #e8e0d2, #d9cfc0); }
+.decision-seal .decision-value { color: #b03a32; font-size: 38px; }
+.depth-band {
+  margin-top: 8px;
+  text-align: center;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  color: #f0bc55;
+  white-space: nowrap;
+}
+
 /* ---------- home screen ---------- */
 .home-top { display: flex; align-items: center; justify-content: space-between; }
 .home-wordmark { border-right: none; padding-right: 0; font-size: 30px; }
